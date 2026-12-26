@@ -1,6 +1,6 @@
 # Air strings
 
-A web page that turns your camera picture into a string instrument. You make a glowing string between your two index fingers, carry it into place, let go by opening a hand, then pluck or strum the strings with a fingertip. The number of strings picks the instrument, for example six strings make a guitar.
+A web page that turns your camera picture into a string instrument. You make a glowing string between your two index fingers, carry it into place, let go of it (open a hand, lower a finger, or take your hands out of the picture), then pluck or strum the strings with a fingertip. The number of strings picks the instrument, for example six strings make a guitar.
 
 Live page: https://shivamgupta-yo.github.io/air-drawing/
 
@@ -14,8 +14,9 @@ Open the page in Chrome or Edge (laptop or Android phone), press **Start camera*
 
 | Gesture | What it does |
 |---|---|
-| Both index fingers up | A glowing string stretches between the two fingertips and stays in your hands. Carry it, stretch it and turn it wherever you like. |
-| Open a hand while holding a string | Lets go: the string stays where it is. |
+| Both index fingers up | A glowing string stretches between the two fingertips and stays in your hands; its ends pulse while you hold it. Carry it, stretch it and turn it wherever you like. |
+| Let go: open a hand, lower an index finger for about a third of a second, or take a hand out of the picture | The string is placed and flashes once as it settles. It stays where your fingers last pointed, or, if a hand was lost or left the picture, where you last held it still. It is never stretched to the edge. |
+| Both index fingers up again | Makes the next string. A hand that is still pointing after letting go has to lower its finger first, so hands coming back to pluck do not start a new string. |
 | Fingertip across a string | Plucks it. Sweep across several strings to strum. A faster sweep plays louder. |
 | Pinch a string (thumb and index finger) | Moves it. Drop it on the bin at the bottom right to remove it. |
 | Pinch with both hands | Stretches, shortens and turns the string you hold. |
@@ -43,8 +44,9 @@ Up to 16 strings can be placed. The strings and settings are kept in the browser
 
 - **Hand tracking:** MediaPipe Tasks Vision 1.5.0, Hand Landmarker, in video mode with up to two hands. It runs on the graphics chip and falls back to the processor. Each hand gives 21 points per frame.
 - **Gestures:** a finger counts as up when its tip is clearly farther from the wrist than its middle joint. A pinch is the thumb tip near the index tip. A gesture has to hold for two frames to start and three frames to end, so one odd frame does not start or drop anything.
-- **Holding a string:** once both index fingers start a string, it stays held until one hand is clearly open for three frames in a row. A finger that flickers down for a moment does not end it.
-- **Dropouts:** if the tracker loses a hand for a moment (a missed frame, motion blur, a phone camera hiccup), the hand keeps what it was holding for up to 0.6 seconds and is picked up again when it reappears nearby. While a hand is missing, its end of the string, or the string it was moving, stays where it was. This applies to new strings and to strings being moved with a pinch.
+- **Holding a string:** once both index fingers start a string, it stays held until a clear let-go: one hand open for three frames in a row, an index finger not pointing for 0.3 seconds, a fingertip within 5% of the picture's edge, or a hand lost near the edge. A finger that flickers down for a single frame does not end it. Each end follows its fingertip only while that finger points, so curling or opening the hand does not drag the string.
+- **Where it is placed:** an open hand or lowered finger places the string where the fingers last pointed. When a hand leaves the picture or the tracker loses it, the page goes back through the last 1.5 seconds and places the string where both ends were last moving slower than about half the picture's width per second, skipping moments near the edge. Ends are kept inside the picture. After placing, a hand that is still pointing must lower its finger before it can start another string, and the new string ignores plucks for 0.35 seconds.
+- **Dropouts:** if the tracker loses a hand for a moment (a missed frame, motion blur, a phone camera hiccup), the hand keeps what it was holding for up to 0.4 seconds and is picked up again when it reappears nearby. This grace applies only away from the edges; a hand lost near the edge lets go at once. While a hand is missing, its end of the string, or the string it was moving, stays where it was. This applies to new strings and to strings being moved with a pinch.
 - **Smoothing:** a One Euro filter (Casiez et al., 2012) on the fingertip, set light so plucks stay quick.
 - **Plucking:** a pluck is a fingertip path that crosses a string between two frames.
 - **Sound:** made in the browser with the Web Audio API, no recordings. Each note is a Karplus-Strong plucked string with a fractional-delay all-pass filter for tuning and a few filters that shape the body sound of each instrument. A new pluck stops the old note on the same string.
@@ -75,11 +77,12 @@ To update through the GitHub website:
 
 If a downloaded file arrives with another ending, rename it back before uploading: `vision_wasm_internal.js.txt` to `vision_wasm_internal.js`, `vision_wasm_internal.bin` to `vision_wasm_internal.wasm`, `hand_landmarker.bin` to `hand_landmarker.task`.
 
-## What was tested and what was not (26 December 2026, updated after the first phone test)
+## What was tested and what was not (26 December 2026, updated after the second phone test)
 
 Tested:
 - Tuning: seven test notes, using six of the nine sound types (from a low E1 bass note to a high E5 violin note), were rendered and their pitch measured; each came out within about 6 cents of the target, which is the resolution of the check.
 - In a headless Chrome browser, with simulated hand points fed to the page (no real hands), at laptop and phone screen sizes: a held string survived a one-frame finger flicker and one hand missing for about 200 ms, followed the hands as they carried it, and was placed only when a hand opened, exactly where it was let go; a pinched string stayed held through a 200 ms dropout and kept moving afterwards; stretching six strings made a guitar tuned E2 A2 D3 G3 B3 E4; one sweep of a fingertip played all six strings; pinching a string and dropping it on the bin removed it; the Instrument and Undo air buttons worked; an open hand closed the guide; the mouse did not create strings; no page errors.
+- Let-go cases from the second phone test, simulated the same way at all three sizes: both hands pulled quickly out of the picture while pointing; both hands lost in the middle of a fast pull; the right hand dropping down out of view; an index finger lowered for about 0.4 seconds. In each case one string was placed at the position held before the hands moved away (length 0.30 of the picture width, as held), fully inside the picture. A one-frame finger flicker did not let go; pointing again with a hand that was still pointing did not start a new string; a fingertip plucked the placed string without making a new one; a fresh both-finger gesture made the next string.
 - The real MediaPipe tracker loaded and ran on Chrome's fake camera picture.
 
 Not tested yet:

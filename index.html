@@ -139,7 +139,7 @@ footer{padding:6px clamp(12px,3vw,24px) 18px;color:var(--mute);font-size:13px;ma
           </g>
           <circle cx="40" cy="76" r="5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="320" cy="76" r="5" fill="none" stroke="#fff" stroke-width="2"/>
         </svg>
-        <p id="posterText">Point both index fingers to make a glowing string, carry it into place and open a hand to let go. Add more strings and pluck them with a fingertip: six strings make a guitar. Your camera picture stays on this device.</p>
+        <p id="posterText">Point both index fingers to make a glowing string, carry it into place and let go by opening a hand or lowering a finger. Add more strings and pluck them with a fingertip: six strings make a guitar. Your camera picture stays on this device.</p>
         <div class="row"><button class="main" id="bStart">Start camera</button><button id="bFile">Use a video file</button><button id="bMouse" hidden>Try it with the mouse (preview only)</button></div>
         <input type="file" id="file" accept="video/*" hidden>
         <div class="prog gone" id="prog"><i id="progBar"></i></div>
@@ -155,7 +155,7 @@ footer{padding:6px clamp(12px,3vw,24px) 18px;color:var(--mute);font-size:13px;ma
         <div class="ghead"><h2>Play strings in the air</h2><button data-air="guideok" tabindex="-1" class="main">Got it</button></div>
         <dl>
           <dt>Both index fingers</dt><dd>make a glowing string you can carry anywhere</dd>
-          <dt>Open a hand</dt><dd>lets go: the string stays where it is</dd>
+          <dt>Let go</dt><dd>open a hand, lower a finger, or take a hand out of the picture: the string stays where you last held it still</dd>
           <dt>Fingertip across a string</dt><dd>plucks it; sweep across several to strum</dd>
           <dt>Pinch a string</dt><dd>moves it; drop it on the bin to remove it</dd>
           <dt class="more">Pinch with both hands</dt><dd class="more">stretches and turns the string you hold</dd>
@@ -182,7 +182,7 @@ footer{padding:6px clamp(12px,3vw,24px) 18px;color:var(--mute);font-size:13px;ma
     <details>
       <summary>Gestures</summary>
       <dl class="gest">
-        <dt>Both index fingers up</dt><dd>A glowing string stretches between them and stays in your hands. Carry it, stretch it and turn it, then open a hand to let go of it there.</dd>
+        <dt>Both index fingers up</dt><dd>A glowing string stretches between them and stays in your hands; its ends pulse while you hold it. Carry it, stretch it and turn it.</dd><dt>Let go</dt><dd>Open a hand, lower a finger for a moment, or take your hands out of the picture. The string stays where you last held it still, and flashes as it settles. To make the next one, point both index fingers again.</dd>
         <dt>Fingertip across a string</dt><dd>Plucks it. Sweep across several strings to strum. A faster sweep plays louder.</dd>
         <dt>Pinch a string</dt><dd>Grab it and move it. Drop it on the bin, bottom right, to remove it.</dd>
         <dt>Pinch with both hands</dt><dd>Stretch, shorten and turn the string you hold. For a single string or a harp, a longer string sounds lower.</dd>
@@ -1033,7 +1033,9 @@ function render() {
   // the pegs at both ends, then the strings, then the note names
   for (const s of strings) {
     const held = grabList.some(g => g.ids.has(s.id));
-    drawString(s.a, s.b, SIZE * (held ? 1.25 : 1), false, s.vib, t, 1, s.id.charCodeAt(1) * 31);
+    const settle = s.settle && !reduced ? AD.clamp(1 - (t - s.settle) / 0.35, 0, 1) : 0;   // a short flash as a string settles into place
+    if (settle > 0) needFrame = true;
+    drawString(s.a, s.b, SIZE * (held ? 1.25 : 1 + 0.6 * settle), false, s.vib, t, 1, s.id.charCodeAt(1) * 31);
     for (const q of [s.a, s.b]) { ctx.beginPath(); ctx.arc(q.x, q.y, 0.0055, 0, Math.PI * 2); ctx.fillStyle = 'rgba(10,12,20,.8)'; ctx.fill(); ctx.strokeStyle = held ? '#a99cff' : 'rgba(223,248,255,.8)'; ctx.lineWidth = 0.0018; ctx.stroke(); }
     if (s.vib && t - s.vib.t0 < 2) needFrame = true;
   }
@@ -1047,11 +1049,13 @@ function render() {
   if (stretch) {
     const a = stretch.pa, b = stretch.pb;
     drawString(a, b, SIZE, true, null, t);
-    for (const q of [a, b]) { ctx.beginPath(); ctx.arc(q.x, q.y, 0.009, 0, Math.PI * 2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.0025; ctx.stroke(); }
+    // held: the ends pulse, so it is clear the string is still in your hands
+    const pulse = reduced ? 1 : 0.75 + 0.25 * Math.sin(t * 9);
+    for (const q of [a, b]) { ctx.beginPath(); ctx.arc(q.x, q.y, 0.011 * pulse + 0.004, 0, Math.PI * 2); ctx.strokeStyle = '#a99cff'; ctx.lineWidth = 0.003; ctx.stroke(); ctx.beginPath(); ctx.arc(q.x, q.y, 0.004, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); }
     if (Math.random() < 0.6) spark(AD.lerp(a.x, b.x, Math.random()), AD.lerp(a.y, b.y, Math.random()), 1, 0.05);
     const L = AD.dist(a, b), n = strings.length + 1, preview = instrumentFor(n);
     ctx.font = `600 0.016px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(223,248,255,.9)';
-    if (L > 0.05 && preview) ctx.fillText(n > MAX ? 'No room for more strings' : `String ${n}: ${preview.name} · open a hand to place it`, (a.x + b.x) / 2, (a.y + b.y) / 2 - 0.03);
+    if (L > 0.05 && preview) ctx.fillText(n > MAX ? 'No room for more strings' : `Holding string ${n} (${preview.name}) · open a hand or lower a finger to let go`, (a.x + b.x) / 2, (a.y + b.y) / 2 - 0.03);
     needFrame = true;
   }
   drawParticles(t);
@@ -1099,50 +1103,79 @@ function drawHands(t) {
 
 // ---------- hands ----------
 const tracker = new AD.HandTracker({ enter: 2, leave: 3 });
-const GRACE = 0.6;   // seconds a hand may vanish without letting go of what it holds
+const GRACE = 0.4;   // seconds a hand may vanish in the middle of the picture without letting go of what it holds
 let hands = [], stretch = null, vhand = null;
 const present = () => tracker.tracks.filter(t => t.present !== false);
 const allTracks = () => vhand ? present().concat([vhand]) : present();
 // pointing with both index fingers stretches a new string
-// The string then stays in both hands, and can be carried anywhere, until one hand opens.
+// The string then stays in both hands until they let go: an open hand, a finger lowered for a moment,
+// or a hand leaving the picture. It is then placed where it was last held still.
 function startPoint(tr) {
   if (guideOpen || inAirZone(tr.state.tip)) { tr.blocked = true; return; }
-  if (stretch || grabList.some(g => g.hands.includes(tr))) return;
-  const other = allTracks().find(o => o !== tr && o.state.state === 'draw' && !o.blocked && !grabList.some(g => g.hands.includes(o)));
-  if (other) { stretch = { a: other, b: tr, pa: { ...other.state.tip }, pb: { ...tr.state.tip }, t0: now() }; other.openN = tr.openN = 0; ensureAudio(); }
+  if (tr.cooldown || stretch || grabList.some(g => g.hands.includes(tr))) return;
+  const other = allTracks().find(o => o !== tr && o.state.state === 'draw' && !o.blocked && !o.cooldown && !grabList.some(g => g.hands.includes(o)));
+  if (other) { stretch = { a: other, b: tr, pa: { ...other.state.tip }, pb: { ...tr.state.tip }, t0: now(), hist: [] }; for (const h of [other, tr]) { h.openN = 0; h.offSince = 0; } ensureAudio(); }
 }
-function endPoint(tr) { tr.blocked = false; }
-// Called every frame while a string is held: follow the fingertips, ride out dropouts, let go on an open hand.
+// a hand that has just let go of a string must lower its finger (or leave) before it can start another
+function endPoint(tr) { tr.blocked = false; tr.cooldown = false; }
+const EDGE = 0.05;
+const nearEdge = (p, m = EDGE) => p.x < m || p.x > 1 - m || p.y < m || p.y > aspect - m;
 function holdStretch(t) {
   if (!stretch) return;
   const st = stretch;
+  let release = null;
   for (const k of ['a', 'b']) {
-    const tr = st[k];
-    if (tr.present !== false && tr.state.tip) st['p' + k] = { ...tr.state.tip };
-    // a hand that vanished and came back as a new track near the same end takes the end back
-    if (!tracker.tracks.includes(tr) || tr.present === false) {
-      const other = st[k === 'a' ? 'b' : 'a'];
-      const cand = present().find(o => o !== other && o !== tr && o.state.tip && AD.dist(o.state.tip, st['p' + k]) < 0.22 && !grabList.some(g => g.hands.includes(o)));
-      if (cand) { st[k] = cand; cand.openN = 0; }
+    const tr = st[k], gone = !tracker.tracks.includes(tr) && tr !== vhand;
+    if (gone || tr.present === false) {
+      // a hand that left near the edge has let go; one that vanished mid-picture gets a short grace
+      const last = st['p' + k];
+      if (gone || nearEdge(last, 0.1) || t - tr.seen > GRACE) release = release || 'left';
+      continue;
     }
-  }
-  // let go: either hand clearly open for a few frames in a row
-  for (const tr of [st.a, st.b]) {
-    if (tr.present === false || !tr.state.lm) continue;
+    if (!tr.state.tip) continue;
+    if (nearEdge(tr.state.tip)) { release = release || 'edge'; continue; }
+    // the end follows the fingertip only while it points, so curling or opening the hand does not drag the string
+    if (!tr.state.lm || tr.state.raw === 'point') st['p' + k] = { ...tr.state.tip };
+    if (!tr.state.lm) continue;
     tr.openN = tr.state.raw === 'open' ? (tr.openN || 0) + 1 : 0;
+    if (tr.state.raw === 'point') tr.offSince = 0; else if (!tr.offSince) tr.offSince = t;
+    if (tr.openN >= 3) release = release || 'open';
+    else if (tr.offSince && t - tr.offSince >= 0.3) release = release || 'lowered';
   }
-  if ([st.a, st.b].some(tr => tr.openN >= 3)) { placeString(); return; }
-  // both hands gone for longer than the grace time: place it where it was last held
-  if (![st.a, st.b].some(tr => tracker.tracks.includes(tr) || tr === vhand)) placeString();
+  if (!release) {
+    // remember positions only while both hands are seen, so a lost hand never counts as holding still
+    if ([st.a, st.b].every(h => h === vhand || h.present !== false)) { st.hist.push({ t, a: { ...st.pa }, b: { ...st.pb } }); if (st.hist.length > 120) st.hist.shift(); }
+    return;
+  }
+  placeString(release);
 }
-function placeString() {
+// where the string was last held still: walk back from the newest frame to one where neither end was moving fast
+function stablePos(st) {
+  const h = st.hist; if (!h.length) return { a: st.pa, b: st.pb };
+  const tEnd = h[h.length - 1].t;
+  for (let i = h.length - 1; i > 0; i--) {
+    const p = h[i], q = h[i - 1], dt = Math.max(1e-3, p.t - q.t);
+    if (tEnd - p.t > 1.5) break;
+    if (nearEdge(p.a, 0.08) || nearEdge(p.b, 0.08)) continue;
+    if (AD.dist(p.a, q.a) / dt < 0.45 && AD.dist(p.b, q.b) / dt < 0.45) return p;
+  }
+  // never found a still moment: take the position from a quarter of a second before letting go
+  for (let i = h.length - 1; i >= 0; i--) if (tEnd - h[i].t >= 0.25) return h[i];
+  return h[0];
+}
+function placeString(why) {
   const st = stretch; stretch = null; if (!st) return;
-  const a = { ...st.pa }, b = { ...st.pb };
+  for (const h of [st.a, st.b]) if (h.state && h.state.state === 'draw') h.cooldown = true;   // still pointing: must lower the finger before the next string
+  // a deliberate let-go keeps the string where the fingers last pointed; a lost hand rolls back to where it was last held still
+  const pos = (why === 'mouse' || why === 'open' || why === 'lowered') ? { a: st.pa, b: st.pb } : stablePos(st);
+  const clampP = p => ({ x: AD.clamp(p.x, 0.02, 0.98), y: AD.clamp(p.y, 0.02, aspect - 0.02) });
+  const a = clampP(pos.a), b = clampP(pos.b);
   if (AD.dist(a, b) < 0.05) return;
   if (strings.length >= MAX) { toast(`Up to ${MAX} strings.`); return; }
   remember();
-  const s = { id: AD.newId(), a, b }; strings.push(s); changed();
+  const s = { id: AD.newId(), a, b, settle: now(), quiet: now() + 0.35 }; strings.push(s); changed();
   s.vib = { t0: now(), amp: 0.01, f: 9 }; play(s, 0.6);
+  toast('String placed', 900);
   spark(a.x, a.y, 8, 0.25); spark(b.x, b.y, 8, 0.25); needFrame = true;
 }
 // grabbing strings: one hand moves, two hands stretch and turn
@@ -1190,7 +1223,7 @@ function pluckCheck(tr, prev, cur) {
   if (stretch && (stretch.a === tr || stretch.b === tr)) return;
   const t = now();
   for (const s of strings) {
-    if (grabList.some(g => g.ids.has(s.id))) continue;
+    if (grabList.some(g => g.ids.has(s.id)) || (s.quiet && t < s.quiet)) continue;
     const key = '_pl' + tr.id; if (s[key] && t - s[key] < 0.09) continue;
     const u = AD.crossed(prev, cur, s.a, s.b); if (u < 0) continue;
     s[key] = t;
@@ -1250,13 +1283,13 @@ function updateChip() {
   if (guideOpen) { chip(''); return; }
   const g = grabList.find(x => x.hands.length);
   if (g) { chip(g.hands.length === 2 ? '<b>Stretching and turning the string</b>' : '<b>Moving the string</b>. Drop it on the bin to remove it.'); return; }
-  if (stretch) { chip('<b>Holding a new string</b>. Carry it into place, then open a hand to let go.'); return; }
+  if (stretch) { chip('<b>Holding a new string</b>. Carry it into place, then open a hand or lower a finger to let go.'); return; }
   const air = allTracks().find(t => t.air && t.air.b && !t.air.fired);
   if (air) { chip(`Hold to press <b>${air.air.b.getAttribute('aria-label')}</b>`); return; }
   if (vhand) { chip('Preview only: the mouse is one hand. Drag across a string to pluck it, hold Shift and drag to move one. Two hands are needed to stretch a new string, so here hold the left button and drag to place one.'); return; }
   if (source === 'none') { chip(''); return; }
   if (!hands.length) { chip('Show your hands to the camera'); return; }
-  chip(strings.length ? 'Pluck with a fingertip · both index fingers add a string · pinch to move' : 'Point both index fingers and pull them apart');
+  chip(allTracks().some(t => t.cooldown) ? 'Placed. Lower your fingers, then pluck, or point both again for a new string' : strings.length ? 'Pluck with a fingertip · both index fingers add a string · pinch to move' : 'Point both index fingers and pull them apart');
 }
 
 // ---------- air buttons ----------
@@ -1323,7 +1356,7 @@ function startMouseHand() {
     else if (dragFrom && e && e.altKey !== undefined) {
       // with no second hand, a long drag that starts away from every string places a new string
       const p = evPoint(e);
-      if (AD.dist(dragFrom, p) > 0.08 && !nearestString(dragFrom, 0.03) && !inAirZone(dragFrom)) { stretch = { a: { state: { tip: dragFrom } }, b: { state: { tip: p } } }; placeString(); }
+      if (AD.dist(dragFrom, p) > 0.08 && !nearestString(dragFrom, 0.03) && !inAirZone(dragFrom)) { stretch = { a: { state: { tip: dragFrom } }, b: { state: { tip: p } }, pa: dragFrom, pb: p, hist: [] }; placeString('mouse'); }
     }
     dragFrom = null; needFrame = true;
   };
@@ -1427,7 +1460,7 @@ function frame() { requestAnimationFrame(frame); if (needFrame) render(); }
 tune(); resize(); requestAnimationFrame(frame);
 // test hooks
 window.__AIRSTRINGS = { AD, AI, S, strings: () => strings, tuned: () => tuned.map(t => ({ midi: t.midi, name: AI.midiName(t.midi) })), inst: () => inst && inst.name, onFrameForTest: (lms) => { landmarker = landmarker || { detectForVideo: () => ({ landmarks: [] }) }; testLm = lms; source = source === 'none' ? 'file' : source; Object.defineProperty(el.video, 'readyState', { value: 4, configurable: true }); onFrame({}); },
-  airButtons: () => airButtons().map(r => ({ a: r.b.dataset.air, x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 })), state: () => ({ stretch: !!stretch, grabs: grabList.length, guideOpen }), plays: () => playCount };
+  airButtons: () => airButtons().map(r => ({ a: r.b.dataset.air, x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 })), state: () => ({ stretch: !!stretch, grabs: grabList.length, guideOpen, tracks: tracker.tracks.map(t => [t.state.state, !!t.cooldown, t.present !== false, !!t.blocked].join()) }), plays: () => playCount };
 let playCount = 0; const _play = play; play = function (s, v) { playCount++; return _play(s, v); };
 }
 
