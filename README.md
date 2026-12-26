@@ -4,7 +4,9 @@ A web page that turns your camera picture into a string instrument. You make a g
 
 Live page: https://shivamgupta-yo.github.io/air-drawing/
 
-Everything runs in the browser. The camera picture is not sent anywhere. The page needs no server and no account; GitHub Pages only hands out the files.
+Everything runs in the browser. The camera picture is not sent anywhere and nothing is recorded; the page asks for the camera only, not the microphone. The page needs no server and no account; GitHub Pages only hands out the files.
+
+**No usage log.** The Google MediaPipe library this page uses has a built-in usage log that would send basic usage statistics (not video) to `odml.pa.googleapis.com` about once a minute. It is switched off in this copy (`build2.py` replaces the logger with one that sends nothing, and the build fails if that patch no longer applies). The page loads its tracker and model from its own site, not from Google's servers.
 
 The repository is called `air-drawing` because it started as an air drawing page (drawing shapes and diagrams with hand gestures). On 26 December 2026 it was rebuilt to keep only the stretched glowing strings, which became Air strings.
 
@@ -24,6 +26,13 @@ Open the page in Chrome or Edge (laptop or Android phone), press **Start camera*
 | Open hand | Rest. Nothing happens. |
 
 There is no mouse or touch drawing on the live page; it is controlled by hand gestures only. Ctrl+Z undoes on a keyboard.
+
+### Using the camera in Meet or another app at the same time
+
+- **Laptop:** Air strings asks for the camera gently (only preferred sizes, stepping down to "any picture" if the camera is already running in another mode), so it can usually share the camera with Meet or another tab. If another app holds the camera, the page waits and tries again for a few seconds, then explains what happened. If the camera stops while you play (another app took it), the page tries to get it back. You can pick which camera to use under **Tracking and delay > Camera device**, for example a second webcam or a virtual camera.
+- Whether two apps can use one webcam at once is decided by the computer, not the page. Two Chrome tabs usually can. A Mac usually lets different apps share. On Windows, some webcams allow only one app at a time; then the page shows a message and you need to close the camera in the other app or pick another camera.
+- **Phone:** Android normally lets only one app use the camera at a time, so Air strings and the Meet app cannot both have it.
+- Others in a call see your plain camera, not the strings. To show the strings, share the Air strings tab in the call.
 
 ## Instruments and tunings
 
@@ -50,7 +59,7 @@ Up to 16 strings can be placed. The strings and settings are kept in the browser
 - **Smoothing:** a One Euro filter (Casiez et al., 2012) on the fingertip, set light so plucks stay quick.
 - **Plucking:** a pluck is a fingertip path that crosses a string between two frames.
 - **Sound:** made in the browser with the Web Audio API, no recordings. Each note is a Karplus-Strong plucked string with a fractional-delay all-pass filter for tuning and a few filters that shape the body sound of each instrument. A new pluck stops the old note on the same string.
-- **Phones:** the camera asks for 640 × 480 at up to 30 frames per second, and the drawing canvas uses a lower resolution, to keep tracking quick.
+- **Camera request:** the camera is asked for 640 × 480 (1280 × 720 with the Sharp setting) at 30 frames per second, all as preferences rather than requirements. Phones also use a lower drawing resolution, to keep tracking quick.
 - **Delay figures:** the "Tracking and delay" panel shows, measured on the device while the camera runs, the time from camera frame to tracking done, the tracking time per frame, and the sound output delay the browser reports. Bluetooth headphones add delay the browser may not report.
 
 ## Files
@@ -77,16 +86,20 @@ To update through the GitHub website:
 
 If a downloaded file arrives with another ending, rename it back before uploading: `vision_wasm_internal.js.txt` to `vision_wasm_internal.js`, `vision_wasm_internal.bin` to `vision_wasm_internal.wasm`, `hand_landmarker.bin` to `hand_landmarker.task`.
 
-## What was tested and what was not (26 December 2026, updated after the second phone test)
+## What was tested and what was not (26 December 2026, updated after the usage-log and camera-sharing change)
 
 Tested:
 - Tuning: seven test notes, using six of the nine sound types (from a low E1 bass note to a high E5 violin note), were rendered and their pitch measured; each came out within about 6 cents of the target, which is the resolution of the check.
 - In a headless Chrome browser, with simulated hand points fed to the page (no real hands), at laptop and phone screen sizes: a held string survived a one-frame finger flicker and one hand missing for about 200 ms, followed the hands as they carried it, and was placed only when a hand opened, exactly where it was let go; a pinched string stayed held through a 200 ms dropout and kept moving afterwards; stretching six strings made a guitar tuned E2 A2 D3 G3 B3 E4; one sweep of a fingertip played all six strings; pinching a string and dropping it on the bin removed it; the Instrument and Undo air buttons worked; an open hand closed the guide; the mouse did not create strings; no page errors.
 - Let-go cases from the second phone test, simulated the same way at all three sizes: both hands pulled quickly out of the picture while pointing; both hands lost in the middle of a fast pull; the right hand dropping down out of view; an index finger lowered for about 0.4 seconds. In each case one string was placed at the position held before the hands moved away (length 0.30 of the picture width, as held), fully inside the picture. A one-frame finger flicker did not let go; pointing again with a hand that was still pointing did not start a new string; a fingertip plucked the placed string without making a new one; a fresh both-finger gesture made the next string.
 - The real MediaPipe tracker loaded and ran on Chrome's fake camera picture.
+- Network: with every request recorded, the page ran with the camera and tracker on for 70 seconds and made no request outside its own site. The previous version, run the same way, sent one usage-log request to `odml.pa.googleapis.com` in that time.
+- Camera handling, with Chrome's fake camera and a simulated busy camera (the browser's camera call made to fail): the camera busy for the first attempts, then free, started normally; a camera busy the whole time showed the "another app is holding the camera" message; a camera that stopped while playing was picked up again; choosing a camera from the list switched to it; two tabs ran the camera and tracking at the same time.
+- A pinch that starts and moves away at once still catches the string (it counts from the frame the pinch first showed).
 
 Not tested yet:
 - A real camera with real hands, so real tracking accuracy and delay are unknown.
+- Sharing a real webcam with Meet or another app. That depends on the computer and the camera driver, and could not be tried here.
 - Sound on a real phone or laptop speaker.
 - Browsers other than Chrome.
 
