@@ -75,8 +75,8 @@ If a downloaded file arrives with another ending, rename it back before uploadin
 ## What was tested and what was not (26 December 2026)
 
 Tested:
-- Tuning: every instrument's notes were rendered and their pitch measured; they came out within about 6 cents of the target, which is the resolution of the check.
-- In a headless Chrome browser, with simulated hand points fed to the page (no real hands), at laptop and phone screen sizes: stretching six strings made a guitar tuned E2 A2 D3 G3 B3 E4; one sweep of a fingertip played all six strings; pinching a string and dropping it on the bin removed it; the Instrument, Undo and guide buttons worked; the mouse did not create strings; no page errors.
+- Tuning: one test note for each of the seven sound types (from a low E1 bass note to a high E5 violin note) was rendered and its pitch measured; each came out within about 6 cents of the target, which is the resolution of the check.
+- In a headless Chrome browser, with simulated hand points fed to the page (no real hands), at laptop and phone screen sizes: stretching six strings made a guitar tuned E2 A2 D3 G3 B3 E4; one sweep of a fingertip played all six strings; pinching a string and dropping it on the bin removed it; the Instrument and Undo air buttons worked; an open hand closed the guide; the mouse did not create strings; no page errors.
 - The real MediaPipe tracker loaded and ran on Chrome's fake camera picture.
 
 Not tested yet:
